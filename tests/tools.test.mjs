@@ -47,8 +47,8 @@ const listed = [];
   } while (cursor);
 }
 
-test("tools/list declares 22 tools, all read-only and idempotent", () => {
-  assert.equal(listed.length, 22);
+test("tools/list declares 24 tools, all read-only and idempotent", () => {
+  assert.equal(listed.length, 24);
   for (const t of listed) {
     assert.equal(t.annotations?.readOnlyHint, true, `${t.name} must be readOnlyHint`);
     assert.equal(t.annotations?.idempotentHint, true, `${t.name} must be idempotentHint`);
@@ -72,6 +72,18 @@ test("search_fonts", async () => {
   assert.ok(first, `no fonts in response: ${JSON.stringify(r).slice(0, 200)}`);
   fontSlug = first.slug;
   assert.ok(fontSlug, "font entry has a slug");
+});
+
+test("find_fonts_by_style", async () => {
+  const r = await callTool("find_fonts_by_style", { mood: ["Calm"], kind: ["Serif/Old Style Garalde"], langs: ["ukrainian"], license: "open", limit: 3 });
+  assert.equal(r.fonts?.length, 3, `unexpected answer: ${JSON.stringify(r).slice(0, 200)}`);
+  for (const f of r.fonts) assert.ok(f.license && f.langs.includes("ukrainian"), `${f.slug} breaks the filters`);
+});
+
+test("find_similar_fonts", async () => {
+  const r = await callTool("find_similar_fonts", { slug: "inter", license: "open", limit: 3 });
+  assert.ok(r.similar?.length > 0, `no similar fonts: ${JSON.stringify(r).slice(0, 200)}`);
+  assert.ok(r.similar.every((f) => f.slug !== "inter"));
 });
 
 test("get_font", async () => {

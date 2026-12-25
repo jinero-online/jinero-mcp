@@ -6,7 +6,7 @@
     {
       "name": "search_fonts",
       "title": "Search Fonts Tool",
-      "description": "Search the free font catalog by name, category, style tags, language coverage, variable/monospace flags and style count. Returns a paginated list of families.",
+      "description": "Search the font catalog by name, category, style tags, license, language coverage, variable/monospace flags and style count. Returns a paginated list of families with their licenses. To find a font by its look or mood use find_fonts_by_style, to find look-alikes use find_similar_fonts.",
       "inputSchema": {
         "properties": {
           "name": {
@@ -18,11 +18,18 @@
             "type": "string"
           },
           "langs": {
-            "description": "Comma-separated language codes, e.g. 'latin,cyrillic' — ALL must be supported.",
+            "description": "Comma-separated scripts, ALL must be supported, e.g. 'latin,cyrillic'. One of: latin, latin-ext, cyrillic, ukrainian, greek, vietnamese, arabic, hebrew, devanagari, bengali, tamil, telugu, thai, khmer, korean, japanese, chinese.",
             "type": "string"
           },
           "style": {
             "description": "Comma-separated style tags, e.g. 'handwriting,condensed' — ALL must match. One of: handwriting, script, display, slab, rounded, condensed, expanded, stencil, pixel, blackletter, outline, retro.",
+            "type": "string"
+          },
+          "license": {
+            "description": "'open' keeps only open licenses (OFL, Apache, MIT, public domain…). Most of the catalog is free for personal use only.",
+            "enum": [
+              "open"
+            ],
             "type": "string"
           },
           "variable": {
@@ -81,6 +88,344 @@
       }
     },
     {
+      "name": "find_fonts_by_style",
+      "title": "Find Fonts By Style Tool",
+      "description": "Find fonts by how they look and feel, not by name: \"a calm serif for a cookbook\", \"something spooky for a Halloween flyer\", \"like Futura but narrow and with Cyrillic\". Translate the user's wish into the parameters below, the way a type designer would, and leave out what you would only be guessing: 2 to 4 parameters usually work best. Searches 131,000+ measured families. Most of the catalog is free for personal use only, so pass license: \"open\" for commercial work. Every result has its license and a short description of its look. Limited to 30 calls per minute.",
+      "inputSchema": {
+        "properties": {
+          "mood": {
+            "description": "How the font should feel, the most important first, up to 5. Awkward is clumsy and uneven, Competent is clear and reliable, Fancy is ornate, Loud shouts from a poster, Sincere is warm and honest, Stiff is strict.",
+            "items": {
+              "enum": [
+                "Active",
+                "Artistic",
+                "Awkward",
+                "Business",
+                "Calm",
+                "Childlike",
+                "Competent",
+                "Cute",
+                "Excited",
+                "Fancy",
+                "Futuristic",
+                "Happy",
+                "Innovative",
+                "Loud",
+                "Playful",
+                "Rugged",
+                "Sincere",
+                "Sophisticated",
+                "Stiff",
+                "Vintage"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "avoid": {
+            "description": "Moods that would spoil the job.",
+            "items": {
+              "enum": [
+                "Active",
+                "Artistic",
+                "Awkward",
+                "Business",
+                "Calm",
+                "Childlike",
+                "Competent",
+                "Cute",
+                "Excited",
+                "Fancy",
+                "Futuristic",
+                "Happy",
+                "Innovative",
+                "Loud",
+                "Playful",
+                "Rugged",
+                "Sincere",
+                "Sophisticated",
+                "Stiff",
+                "Vintage"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "Type of letters, 0 to 2. Serif/Modern has high contrast and suits fashion, Serif/Old Style Garalde suits books, Script/Handwritten is everyday handwriting, Script/Informal is casual sign lettering, Script/Formal is calligraphy, Theme/Woodtype is western and old signs.",
+            "items": {
+              "enum": [
+                "Sans/Geometric",
+                "Sans/Humanist",
+                "Sans/Rounded",
+                "Sans/Superellipse",
+                "Serif/Transitional",
+                "Serif/Modern",
+                "Serif/Old Style Garalde",
+                "Script/Handwritten",
+                "Script/Informal",
+                "Script/Formal",
+                "Theme/Techno",
+                "Theme/Brush",
+                "Theme/Distressed",
+                "Theme/Wacky",
+                "Theme/Pixel",
+                "Theme/Woodtype",
+                "Theme/Blackletter",
+                "Theme/Stencil",
+                "Theme/Art Deco"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "theme": {
+            "description": "Shelf of a large font library, 0 to 2. Leave out for ordinary text and brand fonts.",
+            "items": {
+              "enum": [
+                "handwritten",
+                "calligraphy",
+                "brush",
+                "graffiti",
+                "messy pen",
+                "baseball script",
+                "school script",
+                "cartoon",
+                "comic",
+                "decorative",
+                "curly",
+                "retro",
+                "groovy 70s",
+                "western",
+                "old school",
+                "typewriter",
+                "initials",
+                "eroded",
+                "destroyed",
+                "distorted",
+                "horror",
+                "halloween",
+                "christmas",
+                "valentine",
+                "stencil army",
+                "fire and ice",
+                "sci-fi",
+                "square techno",
+                "lcd display",
+                "medieval",
+                "modern gothic",
+                "celtic",
+                "east asian look",
+                "arabic look",
+                "russian look",
+                "greek and roman look",
+                "mexican look"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name_words": {
+            "description": "Lowercase English nouns that names of fitting fonts may contain when the subject is clear, e.g. ['pirate', 'treasure']. Not style words like 'elegant'.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "weight": {
+            "description": "Stroke weight, when it matters.",
+            "enum": [
+              "thin",
+              "light",
+              "regular",
+              "bold",
+              "black"
+            ],
+            "type": "string"
+          },
+          "width": {
+            "description": "Letter width, when it matters.",
+            "enum": [
+              "narrow",
+              "normal",
+              "wide"
+            ],
+            "type": "string"
+          },
+          "contrast": {
+            "description": "Difference between thick and thin strokes.",
+            "enum": [
+              "low",
+              "high"
+            ],
+            "type": "string"
+          },
+          "corners": {
+            "description": "Soft rounded stroke ends.",
+            "enum": [
+              "round"
+            ],
+            "type": "string"
+          },
+          "shape": {
+            "description": "Circular or boxy letters.",
+            "enum": [
+              "round",
+              "square"
+            ],
+            "type": "string"
+          },
+          "serif": {
+            "description": "With or without serifs. Leave out for scripts and decorative fonts.",
+            "type": "boolean"
+          },
+          "monospace": {
+            "description": "Every letter equally wide (code, typewriter).",
+            "type": "boolean"
+          },
+          "langs": {
+            "description": "Scripts the font must support, ALL of them. latin-ext covers Polish, Czech, Turkish and similar; ukrainian is Cyrillic with all Ukrainian letters.",
+            "items": {
+              "enum": [
+                "latin",
+                "latin-ext",
+                "cyrillic",
+                "ukrainian",
+                "greek",
+                "vietnamese",
+                "arabic",
+                "hebrew",
+                "devanagari",
+                "bengali",
+                "tamil",
+                "telugu",
+                "thai",
+                "khmer",
+                "korean",
+                "japanese",
+                "chinese"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "styles_min": {
+            "description": "At least this many styles in the family.",
+            "minimum": 1,
+            "maximum": 18,
+            "type": "integer"
+          },
+          "italic": {
+            "description": "An italic must be included.",
+            "type": "boolean"
+          },
+          "variable": {
+            "description": "Only variable fonts.",
+            "type": "boolean"
+          },
+          "caps_only": {
+            "description": "Only fonts with capital letters in place of lowercase.",
+            "type": "boolean"
+          },
+          "outline": {
+            "description": "Only fonts drawn as an outline.",
+            "type": "boolean"
+          },
+          "license": {
+            "description": "'open' keeps only open licenses (OFL, Apache, MIT, public domain…). Use it for commercial work.",
+            "enum": [
+              "open"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "Only fonts that are also on Google Fonts.",
+            "enum": [
+              "google-fonts"
+            ],
+            "type": "string"
+          },
+          "like": {
+            "description": "Slug or exact name of a family to resemble, e.g. 'futura'. Add other parameters to say how the result should differ.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Number of fonts (default 10).",
+            "minimum": 1,
+            "maximum": 30,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "find_similar_fonts",
+      "title": "Find Similar Fonts Tool",
+      "description": "Find font families that look like a given one: same letter shapes and weight, closest first. Use it to replace a paid or personal-use font with an open one (license: \"open\"), or to find a look-alike that supports another script (langs: [\"ukrainian\"]). Each result has its license and a short description of its look.",
+      "inputSchema": {
+        "properties": {
+          "slug": {
+            "description": "Family slug to compare with, e.g. 'futura'. Find it with search_fonts.",
+            "type": "string"
+          },
+          "license": {
+            "description": "'open' keeps only fonts under open licenses (OFL, Apache, MIT, public domain…). Most of the catalog is free for personal use only.",
+            "enum": [
+              "open"
+            ],
+            "type": "string"
+          },
+          "langs": {
+            "description": "Scripts the font must support, ALL of them.",
+            "items": {
+              "enum": [
+                "latin",
+                "latin-ext",
+                "cyrillic",
+                "ukrainian",
+                "greek",
+                "vietnamese",
+                "arabic",
+                "hebrew",
+                "devanagari",
+                "bengali",
+                "tamil",
+                "telugu",
+                "thai",
+                "khmer",
+                "korean",
+                "japanese",
+                "chinese"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "description": "Number of fonts (default 10).",
+            "minimum": 1,
+            "maximum": 30,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "recognize_font",
       "title": "Recognize Font Tool",
       "description": "Identify which font is used in an image. Powered by our OWN CNN embedding model, trained on the jinero font catalog — it matches fonts by visual shape/style, so it needs NO OCR and NO text (works for Latin and Cyrillic). Send a tight crop of one line of text as either image_url (public URL) or image_base64 (base64/data-URI, e.g. a local screenshot). The image is processed in memory and deleted immediately — never stored. Returns the most visually similar font families with scores. Typically 0.3-1.7 s (an OCR-assisted rerank of top candidates engages when retrieval is uncertain). Rate limit: 5 calls/min per IP (model inference is compute-heavy).",
@@ -112,7 +457,7 @@
     {
       "name": "get_font",
       "title": "Get Font Tool",
-      "description": "Get full metadata for one font family by slug: styles, weights, axes, license, subsets and download/CSS URLs.",
+      "description": "Get everything about one font family by slug: how it looks (kind, mood, weight, contrast, width in words), styles, weights, axes, license, supported scripts and CSS/file/download URLs. If `seller` is set, the font is sold by its designer: send the user there.",
       "inputSchema": {
         "properties": {
           "slug": {
@@ -189,7 +534,7 @@
     {
       "name": "get_font_download_url",
       "title": "Get Font Download Url Tool",
-      "description": "Return the direct ZIP download URL for a font family (all styles + a ready fonts.css). Does NOT download — hand the URL to the user or fetch it separately.",
+      "description": "Return the ZIP download URL for a font family (all styles + a ready fonts.css). Does NOT download. download_url needs the user's API token (Authorization: Bearer …); without a token give the user page_url — the font page with a download button. Paid fonts have no download_url: page_url then leads to the designer's site.",
       "inputSchema": {
         "properties": {
           "slug": {

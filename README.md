@@ -3,7 +3,7 @@
 [![jinero-mcp MCP server](https://glama.ai/mcp/servers/jinero-online/jinero-mcp/badges/card.svg)](https://glama.ai/mcp/servers/jinero-online/jinero-mcp)
 [![smithery badge](https://smithery.ai/badge/design-astepanov/jinero)](https://smithery.ai/servers/design-astepanov/jinero)
 
-**`online.jinero/jinero`** — a hosted, remote [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents (Claude, Cursor, Cline, Zed, Gemini CLI…) the design tools of [jinero.online](https://jinero.online/dev/mcp?ref=github): **22 read-only tools** for fonts (search, CSS, files, recognition from an image), color math (WCAG contrast, shades, naming, palette extraction), curated palettes, code minify/convert/detect, SVG optimization and SCSS helpers.
+**`online.jinero/jinero`** — a hosted, remote [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents (Claude, Cursor, Cline, Zed, Gemini CLI…) the design tools of [jinero.online](https://jinero.online/dev/mcp?ref=github): **24 read-only tools** for fonts (search by name or by mood, similar fonts, CSS, files, recognition from an image), color math (WCAG contrast, shades, naming, palette extraction), curated palettes, code minify/convert/detect, SVG optimization and SCSS helpers.
 
 - **Endpoint:** `https://jinero.online/mcp` (Streamable HTTP)
 - **Auth:** none — anonymous & free, rate-limited at 60 req/min per IP (plus per-tool caps on heavy tools, see below)
@@ -31,16 +31,23 @@ claude mcp add --transport http jinero https://jinero.online/mcp
 
 Older stdio-only clients can bridge with `npx mcp-remote https://jinero.online/mcp`.
 
+## What to ask
+
+- "Find a calm serif with Ukrainian letters for a cookbook, open license only."
+- "This font is paid. What looks like it and is free for commercial use?"
+- "Which font is on this screenshot? Give me the @font-face CSS."
+- "Check that this text color is readable on this background."
+
 ## Trust & safety
 
 Every tool declares MCP annotations, verifiable in `tools/list`:
 
-- all 22 tools are **`readOnlyHint: true`** and **`idempotentHint: true`**;
+- all 24 tools are **`readOnlyHint: true`** and **`idempotentHint: true`**;
 - submitted code/SVG is parsed and transformed as text — **never executed, never stored**;
 - uploaded images (font recognition, color extraction) are processed in memory and deleted immediately;
 - only three tools fetch a user-supplied URL (`recognize_font`, `extract_colors`, `svg_to_datauri`) — marked `openWorldHint: true`, with SSRF-guarded, size-capped fetches.
 
-> **A note for automated risk scanners:** some directories classify `minify_code`, `convert_code`, `generate_clamp` or `recognize_font` as "write" tools based on their verbs. They are pure functions — text/math in, text out; nothing on the server or the caller's side is modified. The authoritative signal is the `readOnlyHint: true` annotation each of the 22 tools declares in `tools/list` (snapshotted in [`tools.json`](tools.json)).
+> **A note for automated risk scanners:** some directories classify `minify_code`, `convert_code`, `generate_clamp` or `recognize_font` as "write" tools based on their verbs. They are pure functions — text/math in, text out; nothing on the server or the caller's side is modified. The authoritative signal is the `readOnlyHint: true` annotation each of the 24 tools declares in `tools/list` (snapshotted in [`tools.json`](tools.json)).
 
 ## Rate limits
 
@@ -50,6 +57,7 @@ The whole endpoint is capped at **60 requests/min per IP**. On top of that, comp
 |---|---|---|
 | `recognize_font` | 5/min | CNN model inference |
 | `extract_colors` | 10/min | image analysis subprocess |
+| `find_fonts_by_style` | 30/min | ranks the whole catalog on every call |
 | `minify_code`, `convert_code`, `optimize_svg` | 30/min | parser subprocesses |
 | `svg_to_datauri` | 30/min | may fetch external URLs |
 
@@ -83,7 +91,7 @@ Generated from the live `tools/list` of the current server version.
 
 #### `search_fonts`
 
-Search the free font catalog by name, category, style tags, language coverage, variable/monospace flags and style count. Returns a paginated list of families.
+Search the font catalog by name, category, style tags, license, language coverage, variable/monospace flags and style count. Returns a paginated list of families with their licenses. To find a font by its look or mood use find_fonts_by_style, to find look-alikes use find_similar_fonts.
 
 *read-only · idempotent*
 
@@ -91,8 +99,9 @@ Search the free font catalog by name, category, style tags, language coverage, v
 |---|---|---|
 | `name` | string | Fuzzy name match. |
 | `category` | string | Comma-separated categories, e.g. 'serif,sans'. |
-| `langs` | string | Comma-separated language codes, e.g. 'latin,cyrillic' — ALL must be supported. |
+| `langs` | string | Comma-separated scripts, ALL must be supported, e.g. 'latin,cyrillic'. One of: latin, latin-ext, cyrillic, ukrainian, greek, vietnamese, arabic, hebrew, devanagari, bengali, tamil, telugu, thai, khmer, korean, japanese, chinese. |
 | `style` | string | Comma-separated style tags, e.g. 'handwriting,condensed' — ALL must match. One of: handwriting, script, display, slab, rounded, condensed, expanded, stencil, pixel, blackletter, outline, retro. |
+| `license` | string: open | 'open' keeps only open licenses (OFL, Apache, MIT, public domain…). Most of the catalog is free for personal use only. |
 | `variable` | boolean | Only variable fonts. |
 | `monospace` | boolean | Only monospace fonts. |
 | `styles_min` | integer | Minimum number of styles. |
@@ -102,9 +111,53 @@ Search the free font catalog by name, category, style tags, language coverage, v
 | `per_page` | integer | Results per page (default 24). |
 | `page` | integer | Page number. |
 
+#### `find_fonts_by_style`
+
+Find fonts by how they look and feel, not by name: "a calm serif for a cookbook", "something spooky for a Halloween flyer", "like Futura but narrow and with Cyrillic". Translate the user's wish into the parameters below, the way a type designer would, and leave out what you would only be guessing: 2 to 4 parameters usually work best. Searches 131,000+ measured families. Most of the catalog is free for personal use only, so pass license: "open" for commercial work. Every result has its license and a short description of its look. Limited to 30 calls per minute.
+
+*read-only · idempotent*
+
+| Parameter | Type | Description |
+|---|---|---|
+| `mood` | array of string | How the font should feel, the most important first, up to 5. Awkward is clumsy and uneven, Competent is clear and reliable, Fancy is ornate, Loud shouts from a poster, Sincere is warm and honest, Stiff is strict. One of: Active, Artistic, Awkward, Business, Calm, Childlike, Competent, Cute, Excited, Fancy, Futuristic, Happy, Innovative, Loud, Playful, Rugged, Sincere, Sophisticated, Stiff, Vintage. |
+| `avoid` | array of string | Moods that would spoil the job. One of: Active, Artistic, Awkward, Business, Calm, Childlike, Competent, Cute, Excited, Fancy, Futuristic, Happy, Innovative, Loud, Playful, Rugged, Sincere, Sophisticated, Stiff, Vintage. |
+| `kind` | array of string | Type of letters, 0 to 2. Serif/Modern has high contrast and suits fashion, Serif/Old Style Garalde suits books, Script/Handwritten is everyday handwriting, Script/Informal is casual sign lettering, Script/Formal is calligraphy, Theme/Woodtype is western and old signs. One of: Sans/Geometric, Sans/Humanist, Sans/Rounded, Sans/Superellipse, Serif/Transitional, Serif/Modern, Serif/Old Style Garalde, Script/Handwritten, Script/Informal, Script/Formal, Theme/Techno, Theme/Brush, Theme/Distressed, Theme/Wacky, Theme/Pixel, Theme/Woodtype, Theme/Blackletter, Theme/Stencil, Theme/Art Deco. |
+| `theme` | array of string | Shelf of a large font library, 0 to 2. Leave out for ordinary text and brand fonts. One of: handwritten, calligraphy, brush, graffiti, messy pen, baseball script, school script, cartoon, comic, decorative, curly, retro, groovy 70s, western, old school, typewriter, initials, eroded, destroyed, distorted, horror, halloween, christmas, valentine, stencil army, fire and ice, sci-fi, square techno, lcd display, medieval, modern gothic, celtic, east asian look, arabic look, russian look, greek and roman look, mexican look. |
+| `name_words` | array of string | Lowercase English nouns that names of fitting fonts may contain when the subject is clear, e.g. ['pirate', 'treasure']. Not style words like 'elegant'. |
+| `weight` | string: thin \| light \| regular \| bold \| black | Stroke weight, when it matters. |
+| `width` | string: narrow \| normal \| wide | Letter width, when it matters. |
+| `contrast` | string: low \| high | Difference between thick and thin strokes. |
+| `corners` | string: round | Soft rounded stroke ends. |
+| `shape` | string: round \| square | Circular or boxy letters. |
+| `serif` | boolean | With or without serifs. Leave out for scripts and decorative fonts. |
+| `monospace` | boolean | Every letter equally wide (code, typewriter). |
+| `langs` | array of string | Scripts the font must support, ALL of them. latin-ext covers Polish, Czech, Turkish and similar; ukrainian is Cyrillic with all Ukrainian letters. One of: latin, latin-ext, cyrillic, ukrainian, greek, vietnamese, arabic, hebrew, devanagari, bengali, tamil, telugu, thai, khmer, korean, japanese, chinese. |
+| `styles_min` | integer | At least this many styles in the family. |
+| `italic` | boolean | An italic must be included. |
+| `variable` | boolean | Only variable fonts. |
+| `caps_only` | boolean | Only fonts with capital letters in place of lowercase. |
+| `outline` | boolean | Only fonts drawn as an outline. |
+| `license` | string: open | 'open' keeps only open licenses (OFL, Apache, MIT, public domain…). Use it for commercial work. |
+| `source` | string: google-fonts | Only fonts that are also on Google Fonts. |
+| `like` | string | Slug or exact name of a family to resemble, e.g. 'futura'. Add other parameters to say how the result should differ. |
+| `limit` | integer | Number of fonts (default 10). |
+
+#### `find_similar_fonts`
+
+Find font families that look like a given one: same letter shapes and weight, closest first. Use it to replace a paid or personal-use font with an open one (license: "open"), or to find a look-alike that supports another script (langs: ["ukrainian"]). Each result has its license and a short description of its look.
+
+*read-only · idempotent*
+
+| Parameter | Type | Description |
+|---|---|---|
+| `slug` **(required)** | string | Family slug to compare with, e.g. 'futura'. Find it with search_fonts. |
+| `license` | string: open | 'open' keeps only fonts under open licenses (OFL, Apache, MIT, public domain…). Most of the catalog is free for personal use only. |
+| `langs` | array of string | Scripts the font must support, ALL of them. One of: latin, latin-ext, cyrillic, ukrainian, greek, vietnamese, arabic, hebrew, devanagari, bengali, tamil, telugu, thai, khmer, korean, japanese, chinese. |
+| `limit` | integer | Number of fonts (default 10). |
+
 #### `recognize_font`
 
-Identify which font is used in an image. Powered by our OWN CNN embedding model, trained on the jinero font catalog — it matches fonts by visual shape/style, so it needs NO OCR and NO text (works for Latin and Cyrillic). Send a tight crop of one line of text as either image_url (public URL) or image_base64 (base64/data-URI, e.g. a local screenshot). The image is processed in memory and deleted immediately — never stored. Returns the most visually similar font families with scores. Fast (~200 ms).
+Identify which font is used in an image. Powered by our OWN CNN embedding model, trained on the jinero font catalog — it matches fonts by visual shape/style, so it needs NO OCR and NO text (works for Latin and Cyrillic). Send a tight crop of one line of text as either image_url (public URL) or image_base64 (base64/data-URI, e.g. a local screenshot). The image is processed in memory and deleted immediately — never stored. Returns the most visually similar font families with scores. Typically 0.3-1.7 s (an OCR-assisted rerank of top candidates engages when retrieval is uncertain). Rate limit: 5 calls/min per IP (model inference is compute-heavy).
 
 *read-only · idempotent · fetches external URLs*
 
@@ -116,7 +169,7 @@ Identify which font is used in an image. Powered by our OWN CNN embedding model,
 
 #### `get_font`
 
-Get full metadata for one font family by slug: styles, weights, axes, license, subsets and download/CSS URLs.
+Get everything about one font family by slug: how it looks (kind, mood, weight, contrast, width in words), styles, weights, axes, license, supported scripts and CSS/file/download URLs. If `seller` is set, the font is sold by its designer: send the user there.
 
 *read-only · idempotent*
 
@@ -147,7 +200,7 @@ Generate ready-to-use @font-face CSS for a family spec (Google-Fonts-compatible)
 
 #### `get_font_download_url`
 
-Return the direct ZIP download URL for a font family (all styles + a ready fonts.css). Does NOT download — hand the URL to the user or fetch it separately.
+Return the ZIP download URL for a font family (all styles + a ready fonts.css). Does NOT download. download_url needs the user's API token (Authorization: Bearer …); without a token give the user page_url — the font page with a download button. Paid fonts have no download_url: page_url then leads to the designer's site.
 
 *read-only · idempotent*
 
