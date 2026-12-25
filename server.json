@@ -2,8 +2,8 @@
     "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     "name": "online.jinero/jinero",
     "title": "Jinero",
-    "description": "AI-agent design tools: fonts, font recognition, palettes, color naming, contrast, code, SVG, CSS.",
-    "version": "1.5.0",
+    "description": "AI-agent design tools: fonts, font recognition, SVG icons, palettes, contrast, code, SVG, CSS.",
+    "version": "1.6.0",
     "websiteUrl": "https://jinero.online/dev/mcp?ref=mcp",
     "repository": {
         "url": "https://github.com/jinero-online/jinero-mcp",

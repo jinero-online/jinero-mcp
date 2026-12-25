@@ -3,7 +3,7 @@
 [![jinero-mcp MCP server](https://glama.ai/mcp/servers/jinero-online/jinero-mcp/badges/card.svg)](https://glama.ai/mcp/servers/jinero-online/jinero-mcp)
 [![smithery badge](https://smithery.ai/badge/design-astepanov/jinero)](https://smithery.ai/servers/design-astepanov/jinero)
 
-**`online.jinero/jinero`** — a hosted, remote [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents (Claude, Cursor, Cline, Zed, Gemini CLI…) the design tools of [jinero.online](https://jinero.online/dev/mcp?ref=github): **24 read-only tools** for fonts (search by name or by mood, similar fonts, CSS, files, recognition from an image), color math (WCAG contrast, shades, naming, palette extraction), curated palettes, code minify/convert/detect, SVG optimization and SCSS helpers.
+**`online.jinero/jinero`** — a hosted, remote [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents (Claude, Cursor, Cline, Zed, Gemini CLI…) the design tools of [jinero.online](https://jinero.online/dev/mcp?ref=github): **26 read-only tools** for fonts (search by name or by mood, similar fonts, CSS, files, recognition from an image), SVG icons (260,000 icons from 175 packs, whole matching sets, license of every pack), color math (WCAG contrast, shades, naming, palette extraction), curated palettes, code minify/convert/detect, SVG optimization and SCSS helpers.
 
 - **Endpoint:** `https://jinero.online/mcp` (Streamable HTTP)
 - **Auth:** none — anonymous & free, rate-limited at 60 req/min per IP (plus per-tool caps on heavy tools, see below)
@@ -36,18 +36,19 @@ Older stdio-only clients can bridge with `npx mcp-remote https://jinero.online/m
 - "Find a calm serif with Ukrainian letters for a cookbook, open license only."
 - "This font is paid. What looks like it and is free for commercial use?"
 - "Which font is on this screenshot? Give me the @font-face CSS."
+- "I need home, search, cart, user and settings icons in one outline style. Put them in as inline SVG."
 - "Check that this text color is readable on this background."
 
 ## Trust & safety
 
 Every tool declares MCP annotations, verifiable in `tools/list`:
 
-- all 24 tools are **`readOnlyHint: true`** and **`idempotentHint: true`**;
+- all 26 tools are **`readOnlyHint: true`** and **`idempotentHint: true`**;
 - submitted code/SVG is parsed and transformed as text — **never executed, never stored**;
 - uploaded images (font recognition, color extraction) are processed in memory and deleted immediately;
 - only three tools fetch a user-supplied URL (`recognize_font`, `extract_colors`, `svg_to_datauri`) — marked `openWorldHint: true`, with SSRF-guarded, size-capped fetches.
 
-> **A note for automated risk scanners:** some directories classify `minify_code`, `convert_code`, `generate_clamp` or `recognize_font` as "write" tools based on their verbs. They are pure functions — text/math in, text out; nothing on the server or the caller's side is modified. The authoritative signal is the `readOnlyHint: true` annotation each of the 24 tools declares in `tools/list` (snapshotted in [`tools.json`](tools.json)).
+> **A note for automated risk scanners:** some directories classify `minify_code`, `convert_code`, `generate_clamp` or `recognize_font` as "write" tools based on their verbs. They are pure functions — text/math in, text out; nothing on the server or the caller's side is modified. The authoritative signal is the `readOnlyHint: true` annotation each of the 26 tools declares in `tools/list` (snapshotted in [`tools.json`](tools.json)).
 
 ## Rate limits
 
@@ -58,6 +59,8 @@ The whole endpoint is capped at **60 requests/min per IP**. On top of that, comp
 | `recognize_font` | 5/min | CNN model inference |
 | `extract_colors` | 10/min | image analysis subprocess |
 | `find_fonts_by_style` | 30/min | ranks the whole catalog on every call |
+| `search_icons` | 30/min | semantic search over all icons |
+| `get_icon_svg` | 20/min | returns up to 20 files per call |
 | `minify_code`, `convert_code`, `optimize_svg` | 30/min | parser subprocesses |
 | `svg_to_datauri` | 30/min | may fetch external URLs |
 
@@ -207,6 +210,34 @@ Return the ZIP download URL for a font family (all styles + a ready fonts.css). 
 | Parameter | Type | Description |
 |---|---|---|
 | `slug` **(required)** | string | Family slug, e.g. 'inter'. |
+
+### Icons
+
+#### `search_icons`
+
+Search 260,000 SVG icons from 175 packs (Lucide, Tabler, Phosphor, Material Symbols, Heroicons, Font Awesome, brand logos, flags, emoji), best match first. Two ways to call it: `query` finds one icon across packs; `queries` (e.g. ["home","search","cart","user"]) returns packs that have ALL of them in one matching style, so an interface looks consistent. Then pass the ids to get_icon_svg. Every pack comes with its license; packs with an unknown or non-commercial license are left out unless you name the pack. Brand logos remain trademarks of their owners.
+
+*read-only · idempotent*
+
+| Parameter | Type | Description |
+|---|---|---|
+| `query` | string | What one icon shows, in plain English: "shopping cart", "log out", "github". Searches names, synonyms and the look of the icon. |
+| `queries` | array of string | Several icons for one interface, up to 12 short English names. Returns the packs that cover them best. Use instead of `query`. |
+| `package` | string | Only this pack: a slug from an earlier result or a usual name such as lucide, tabler, phosphor, heroicons, mdi. |
+| `style` | string: outline \| fill \| duotone \| color | outline and fill are single-color and take the text color; color means multicolor. |
+| `kind` | string: ui \| logo \| flag \| emoji \| illustration | Type of pack. Use logo for company brands, flag for countries. |
+| `license` | string: permissive | permissive: only MIT, Apache, ISC, CC0 and similar packs that need no visible credit to the author. |
+| `limit` | integer | Number of icons (default 12), or of packs when `queries` is used (default 3). |
+
+#### `get_icon_svg`
+
+Get the SVG code of up to 20 icons at once, by ids from search_icons. The code has a viewBox but no width or height, so set the size in CSS or attributes. Single-color icons use currentColor and take the color of the text around them. The answer also lists the license of every pack: when credit_required is true, credit the author where the icon is used.
+
+*read-only · idempotent*
+
+| Parameter | Type | Description |
+|---|---|---|
+| `ids` **(required)** | array of integer | Icon ids from search_icons, 1 to 20. |
 
 ### Colors
 

@@ -1,6 +1,6 @@
 {
   "name": "jinero-mcp",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Public docs, tool snapshot and live smoke tests for the hosted Jinero MCP server (online.jinero/jinero).",
   "type": "module",

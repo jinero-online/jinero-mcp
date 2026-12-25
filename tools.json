@@ -554,6 +554,98 @@
       }
     },
     {
+      "name": "search_icons",
+      "title": "Search Icons Tool",
+      "description": "Search 260,000 SVG icons from 175 packs (Lucide, Tabler, Phosphor, Material Symbols, Heroicons, Font Awesome, brand logos, flags, emoji), best match first. Two ways to call it: `query` finds one icon across packs; `queries` (e.g. [\"home\",\"search\",\"cart\",\"user\"]) returns packs that have ALL of them in one matching style, so an interface looks consistent. Then pass the ids to get_icon_svg. Every pack comes with its license; packs with an unknown or non-commercial license are left out unless you name the pack. Brand logos remain trademarks of their owners.",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "description": "What one icon shows, in plain English: \"shopping cart\", \"log out\", \"github\". Searches names, synonyms and the look of the icon.",
+            "type": "string"
+          },
+          "queries": {
+            "description": "Several icons for one interface, up to 12 short English names. Returns the packs that cover them best. Use instead of `query`.",
+            "maxItems": 12,
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "package": {
+            "description": "Only this pack: a slug from an earlier result or a usual name such as lucide, tabler, phosphor, heroicons, mdi.",
+            "type": "string"
+          },
+          "style": {
+            "description": "outline and fill are single-color and take the text color; color means multicolor.",
+            "enum": [
+              "outline",
+              "fill",
+              "duotone",
+              "color"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "description": "Type of pack. Use logo for company brands, flag for countries.",
+            "enum": [
+              "ui",
+              "logo",
+              "flag",
+              "emoji",
+              "illustration"
+            ],
+            "type": "string"
+          },
+          "license": {
+            "description": "permissive: only MIT, Apache, ISC, CC0 and similar packs that need no visible credit to the author.",
+            "enum": [
+              "permissive"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "description": "Number of icons (default 12), or of packs when `queries` is used (default 3).",
+            "minimum": 1,
+            "maximum": 40,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_icon_svg",
+      "title": "Get Icon Svg Tool",
+      "description": "Get the SVG code of up to 20 icons at once, by ids from search_icons. The code has a viewBox but no width or height, so set the size in CSS or attributes. Single-color icons use currentColor and take the color of the text around them. The answer also lists the license of every pack: when credit_required is true, credit the author where the icon is used.",
+      "inputSchema": {
+        "properties": {
+          "ids": {
+            "description": "Icon ids from search_icons, 1 to 20.",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "check_contrast",
       "title": "Check Contrast Tool",
       "description": "Check the WCAG contrast ratio between a foreground and background color, with AA/AAA pass/fail for normal and large text.",

@@ -47,8 +47,8 @@ const listed = [];
   } while (cursor);
 }
 
-test("tools/list declares 24 tools, all read-only and idempotent", () => {
-  assert.equal(listed.length, 24);
+test("tools/list declares 26 tools, all read-only and idempotent", () => {
+  assert.equal(listed.length, 26);
   for (const t of listed) {
     assert.equal(t.annotations?.readOnlyHint, true, `${t.name} must be readOnlyHint`);
     assert.equal(t.annotations?.idempotentHint, true, `${t.name} must be idempotentHint`);
@@ -115,6 +115,29 @@ test("recognize_font (image_base64, no OCR)", async () => {
   });
   const matches = r.matches ?? r.results ?? [];
   assert.ok(matches.length > 0, `no matches: ${JSON.stringify(r).slice(0, 200)}`);
+});
+
+// ---------------------------------------------------------------- icons
+
+let iconIds;
+
+test("search_icons: one icon across packs", async () => {
+  const r = await callTool("search_icons", { query: "shopping cart", license: "permissive", limit: 5 });
+  assert.equal(r.icons?.length, 5, `unexpected answer: ${JSON.stringify(r).slice(0, 200)}`);
+  iconIds = r.icons.slice(0, 2).map((i) => i.id);
+});
+
+test("search_icons: a matching set for one interface", async () => {
+  const names = ["home", "search", "user"];
+  const r = await callTool("search_icons", { queries: names, style: "outline", limit: 2 });
+  assert.ok(JSON.stringify(r).includes("license"), "packs come with their license");
+  for (const n of names) assert.ok(JSON.stringify(r).includes(n), `no icon for ${n}`);
+});
+
+test("get_icon_svg", async () => {
+  const r = await callTool("get_icon_svg", { ids: iconIds });
+  assert.equal(r.icons?.length, iconIds.length, `unexpected answer: ${JSON.stringify(r).slice(0, 200)}`);
+  for (const i of r.icons) assert.match(i.svg, /^<svg[^>]*viewBox/);
 });
 
 // ---------------------------------------------------------------- colors
